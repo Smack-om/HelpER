@@ -1,0 +1,377 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HelpER — схемы данных из SQL и Mermaid</title>
+<meta name="description" content="HelpER — онлайн-редактор ER-диаграмм: постройте схему данных из SQL DDL или Mermaid и экспортируйте в SVG или PNG.">
+<link rel="stylesheet" href="assets/styles.css?v=20261215b">
+</head>
+<body>
+
+<svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.6 2.6 0 1 1 3.4 2.5c-.8.3-.8 1-.8 1.7"/><circle cx="12" cy="17" r=".6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13m0 0-3-3m3 3-3 3"/><path d="M20 16H7m0 0 3-3m-3 3 3 3"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/><path d="M5 11.5v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 4.2 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></symbol>
+</svg>
+
+<div id="app" data-canvas-theme="light">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><span>H</span></div>
+      <div class="brand-text">
+        <strong>HelpER</strong>
+        <span>схемы данных</span>
+      </div>
+    </div>
+
+    <div class="mode-tabs" id="modeTabs" role="tablist" aria-label="Язык описания">
+      <button type="button" role="tab" data-mode="sql" class="active" aria-selected="true">SQL DDL</button>
+      <button type="button" role="tab" data-mode="mermaid" aria-selected="false">Mermaid</button>
+    </div>
+
+    <div class="top-actions">
+      <label class="select-wrap" title="Загрузить пример">
+        <select id="exampleSelect" aria-label="Пример схемы"></select>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+      </label>
+      <button type="button" class="icon-btn" id="helpBtn" title="Справка по синтаксису (F1)" aria-label="Справка">
+        <svg><use href="#i-help"/></svg>
+      </button>
+      <button type="button" class="btn primary" id="exportBtn" aria-haspopup="menu" aria-expanded="false">
+        <svg><use href="#i-download"/></svg>
+        <span>Экспорт</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+
+    <aside class="editor-pane" id="editorPane">
+      <div class="pane-head">
+        <span class="pane-label"><svg class="pane-icon"><use href="#i-code"/></svg><span id="editorLanguage">SQL DDL</span></span>
+        <span class="parse-pill" id="parsePill" data-state="ok"><span class="parse-dot"></span><span id="parsePillText">разобрано</span></span>
+      </div>
+      <div class="editor-body" id="editorBody">
+        <div class="gutter" id="gutter" aria-hidden="true"></div>
+        <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Исходный код схемы"></textarea>
+      </div>
+      <div class="pane-foot">
+        <span id="editorMeta">0 строк · UTF-8</span>
+        <span class="kbd-hint"><kbd>Ctrl</kbd><kbd>Enter</kbd> — перестроить</span>
+      </div>
+    </aside>
+
+    <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину"></div>
+
+    <section class="stage">
+      <div class="stage-head">
+        <div class="stage-title">
+          <span class="stage-eyebrow">Схема данных</span>
+          <button type="button" class="doc-title" id="docTitleBtn" title="Изменить название схемы">Схема данных</button>
+        </div>
+
+        <div class="stage-tools">
+          <div class="segmented" id="notationSeg" role="group" aria-label="Нотация связей">
+            <button type="button" data-notation="gost" title="Мощности связей в стиле ГОСТ: 1 и М">ГОСТ</button>
+            <button type="button" data-notation="crow" class="active" title="Засечка и «лапка» без кружков">Crow’s foot</button>
+          </div>
+
+          <div class="tool-group" id="zoomGroup">
+            <button type="button" class="icon-btn" id="zoomOutBtn" title="Уменьшить" aria-label="Уменьшить">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+            </button>
+            <button type="button" class="zoom-label" id="zoomLabel" title="Сбросить масштаб">100%</button>
+            <button type="button" class="icon-btn" id="zoomInBtn" title="Увеличить" aria-label="Увеличить">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="fitBtn" title="Вписать в окно" aria-label="Вписать в окно">
+              <svg><use href="#i-fit"/></svg>
+            </button>
+          </div>
+
+          <button type="button" class="icon-btn" id="layoutBtn" title="Перестроить схему (Ctrl+Enter)" aria-label="Перестроить схему">
+            <svg><use href="#i-layout"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="arrangeBtn" title="Переставить таблицы для лучших линий" aria-label="Переставить таблицы">
+            <svg><use href="#i-swap"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="settingsBtn" title="Оформление" aria-label="Оформление" aria-haspopup="dialog" aria-expanded="false">
+            <svg><use href="#i-settings"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap" id="canvasWrap">
+        <svg id="diagram" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ER-диаграмма"></svg>
+
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon"><svg><use href="#i-db"/></svg></div>
+          <h2>Здесь появится схема</h2>
+          <p>Опишите таблицы на SQL или Mermaid слева — диаграмма соберётся автоматически.</p>
+        </div>
+
+        <div class="notice" id="notice" hidden>
+          <svg><use href="#i-alert"/></svg>
+          <div><strong id="noticeTitle">Ошибка</strong><span id="noticeText"></span></div>
+          <button type="button" id="noticeClose" aria-label="Закрыть"><svg><use href="#i-x"/></svg></button>
+        </div>
+
+        <div class="canvas-hint" id="canvasHint">Двойной щелчок по таблице или полю — переименовать · линии можно перетаскивать · колесо — масштаб</div>
+
+        <div class="line-tools" id="lineTools" hidden>
+          <span class="line-tools-dot"></span>
+          <span class="line-tools-label" id="lineToolsLabel">связь</span>
+          <button type="button" id="lineResetBtn">Сбросить</button>
+          <button type="button" id="lineDoneBtn" class="primary">Готово</button>
+        </div>
+      </div>
+
+      <div class="statusbar">
+        <span class="stat"><b id="statEntities">0</b> сущностей</span>
+        <span class="stat"><b id="statRelations">0</b> связей</span>
+        <span class="stat"><b id="statAttrs">0</b> атрибутов</span>
+        <span class="spacer"></span>
+        <span class="stat muted" id="statSource">SQL → ER</span>
+        <span class="stat health" id="statHealth" data-state="ok"><span class="parse-dot"></span><span id="statHealthText">Готово</span></span>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="menu" id="exportMenu" role="menu" hidden>
+  <div class="menu-head">Экспорт диаграммы</div>
+  <button type="button" role="menuitem" data-export="svg">
+    <span class="mi-icon"><svg><use href="#i-download"/></svg></span>
+    <span><b>SVG</b><small>вектор, для печати и вставки</small></span>
+  </button>
+  <button type="button" role="menuitem" data-export="png">
+    <span class="mi-icon"><svg><use href="#i-download"/></svg></span>
+    <span><b>PNG</b><small>растровое изображение, 2×</small></span>
+  </button>
+  <button type="button" role="menuitem" data-export="print">
+    <span class="mi-icon"><svg><use href="#i-download"/></svg></span>
+    <span><b>Печать</b><small>открыть версию для печати</small></span>
+  </button>
+</div>
+
+<div class="popover" id="settingsPopover" role="dialog" aria-label="Оформление" hidden>
+  <div class="popover-head">
+    <strong>Оформление</strong>
+    <button type="button" class="icon-btn small" id="settingsClose" aria-label="Закрыть"><svg><use href="#i-x"/></svg></button>
+  </div>
+
+  <label class="field">
+    <span>Название схемы</span>
+    <input type="text" id="titleInput" maxlength="80" placeholder="Например: Схема данных интернет-магазина">
+  </label>
+
+  <div class="field-row">
+    <span class="field-label">Тема холста</span>
+    <div class="segmented small" id="themeSeg">
+      <button type="button" data-theme="light" class="active">Светлая</button>
+      <button type="button" data-theme="dark">Тёмная</button>
+    </div>
+  </div>
+
+  <div class="switches">
+    <label class="switch"><input type="checkbox" id="optTypes" checked><span class="switch-track"></span><span>Показывать типы данных</span></label>
+    <label class="switch"><input type="checkbox" id="optKeys" checked><span class="switch-track"></span><span>Показывать метки PK / FK</span></label>
+    <label class="switch"><input type="checkbox" id="optRows" checked><span class="switch-track"></span><span>Разделители строк полей</span></label>
+    <label class="switch"><input type="checkbox" id="optGrid" checked><span class="switch-track"></span><span>Сетка на холсте</span></label>
+    <label class="switch"><input type="checkbox" id="optSpread" checked><span class="switch-track"></span><span>Разводить параллельные линии</span></label>
+    <label class="switch"><input type="checkbox" id="optArcs" checked><span class="switch-track"></span><span>Дуги на пересечениях линий</span></label>
+    <label class="switch"><input type="checkbox" id="optLiveRoute" checked><span class="switch-track"></span><span>Перекладывать связи при перемещении таблиц</span></label>
+    <label class="switch"><input type="checkbox" id="optFrame"><span class="switch-track"></span><span>Рамка и штамп ГОСТ</span></label>
+  </div>
+
+  <div class="field-row">
+    <span class="field-label">Углы соединительных линий</span>
+    <div class="segmented small" id="cornerSeg" role="group" aria-label="Углы линий">
+      <button type="button" data-corners="sharp" class="active">Прямые</button>
+      <button type="button" data-corners="round">Скруглённые</button>
+    </div>
+  </div>
+
+  <div class="settings-sep"></div>
+
+  <label class="field">
+    <span>Стиль диаграммы</span>
+    <select class="select" id="stylePreset">
+      <option value="mono">Монохромный (по теме)</option>
+      <option value="sky">Светло-синяя шапка</option>
+      <option value="ocean">Тёмно-синяя шапка</option>
+      <option value="graphite">Графит</option>
+      <option value="sand">Песочный</option>
+      <option value="mint">Мята</option>
+      <option value="legacy">Тёплый (прежний)</option>
+      <option value="custom">Свой стиль</option>
+    </select>
+  </label>
+
+  <div class="style-grid">
+    <label class="color-field">
+      <span>Шапка</span>
+      <input type="color" id="styleHeaderFill" value="#ffffff" aria-label="Заливка шапки">
+    </label>
+    <label class="color-field">
+      <span>Текст шапки</span>
+      <input type="color" id="styleHeaderInk" value="#000000" aria-label="Цвет текста шапки">
+    </label>
+    <label class="color-field">
+      <span>Поля</span>
+      <input type="color" id="styleBodyFill" value="#ffffff" aria-label="Заливка полей">
+    </label>
+    <label class="color-field">
+      <span>Линии</span>
+      <input type="color" id="styleLine" value="#000000" aria-label="Цвет линий">
+    </label>
+    <label class="color-field">
+      <span>Текст</span>
+      <input type="color" id="styleInk" value="#000000" aria-label="Цвет текста">
+    </label>
+    <label class="color-field">
+      <span>Типы</span>
+      <input type="color" id="styleType" value="#444444" aria-label="Цвет типов данных">
+    </label>
+    <label class="switch compact"><input type="checkbox" id="optBodyNone"><span class="switch-track"></span><span>Без заливки полей</span></label>
+  </div>
+
+  <div class="settings-sep"></div>
+
+  <div class="field-row">
+    <span class="field-label">Толщина линий связей</span>
+    <div class="range-field">
+      <input type="range" id="edgeWidth" min="0.5" max="3" step="0.25" value="1" aria-label="Толщина линий связей">
+      <output id="edgeWidthValue">1 px</output>
+    </div>
+  </div>
+
+  <div class="field-row">
+    <span class="field-label">Размер обозначений связи</span>
+    <div class="range-field">
+      <input type="range" id="markerSize" min="0.3" max="1.8" step="0.1" value="1" aria-label="Размер обозначений связи">
+      <output id="markerSizeValue">100%</output>
+    </div>
+  </div>
+
+  <div class="field-row">
+    <span class="field-label">Расстояние между связями у поля</span>
+    <div class="range-field">
+      <input type="range" id="anchorSpread" min="4" max="24" step="1" value="9" aria-label="Расстояние между связями у поля">
+      <output id="anchorSpreadValue">9 px</output>
+    </div>
+  </div>
+
+  <div class="settings-actions">
+    <button type="button" class="btn ghost" id="resetStyleBtn">Сбросить стиль</button>
+    <button type="button" class="btn ghost" id="resetRoutesBtn">Сбросить линии</button>
+  </div>
+
+  <button type="button" class="btn ghost full" id="resetLayoutBtn">
+    <svg><use href="#i-layout"/></svg> Сбросить расположение
+  </button>
+</div>
+
+<dialog class="dialog" id="helpDialog">
+  <div class="dialog-head">
+    <div>
+      <span class="stage-eyebrow">Справка</span>
+      <h2>Синтаксис и нотация</h2>
+    </div>
+    <button type="button" class="icon-btn" id="helpClose" aria-label="Закрыть"><svg><use href="#i-x"/></svg></button>
+  </div>
+
+  <div class="dialog-body">
+    <section>
+      <h3>SQL DDL</h3>
+      <p>Поддерживаются таблицы, первичные и внешние ключи, а также связи, заданные через <code>ALTER TABLE</code>.</p>
+      <pre><code>CREATE TABLE orders (
+  id          INT PRIMARY KEY,
+  customer_id INT NOT NULL REFERENCES customers(id),
+  status      VARCHAR(20) NOT NULL,
+  total       NUMERIC(12, 2),
+  CONSTRAINT fk_orders_customer
+    FOREIGN KEY (customer_id) REFERENCES customers(id)
+);</code></pre>
+      <ul class="check-list">
+        <li><code>PRIMARY KEY</code>, <code>FOREIGN KEY</code>, <code>UNIQUE</code>, <code>NOT NULL</code> — в строке столбца и на уровне таблицы;</li>
+        <li>составные ключи: <code>PRIMARY KEY (order_id, product_id)</code>;</li>
+        <li>имена со схемой: <code>sales.orders</code>, кавычки <code>"..."</code>, <code>`...`</code>, <code>[...]</code>;</li>
+        <li><code>ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY ...</code>.</li>
+      </ul>
+      <p class="muted">Прочие конструкции (VIEW, TRIGGER, INDEX, CHECK) пропускаются.</p>
+    </section>
+
+    <section>
+      <h3>Mermaid ER</h3>
+      <pre><code>erDiagram
+    CUSTOMER {
+        int id PK
+        string full_name
+    }
+    ORDER {
+        int id PK
+        int customer_id FK
+    }
+    CUSTOMER ||--o{ ORDER : "оформляет"</code></pre>
+      <table class="syntax-table">
+        <thead><tr><th>Запись</th><th>Смысл</th></tr></thead>
+        <tbody>
+          <tr><td><code>||</code></td><td>ровно один</td></tr>
+          <tr><td><code>|o</code> / <code>o|</code></td><td>ноль или один</td></tr>
+          <tr><td><code>}|</code> / <code>|{</code></td><td>один или много</td></tr>
+          <tr><td><code>}o</code> / <code>o{</code></td><td>ноль или много</td></tr>
+          <tr><td><code>--</code> / <code>..</code></td><td>идентифицирующая / неидентифицирующая связь</td></tr>
+        </tbody>
+      </table>
+      <p>Ключи столбцов: <code>PK</code>, <code>FK</code>, <code>UK</code>. Подпись после двоеточия разбирается, но на схеме не показывается.</p>
+    </section>
+
+    <section>
+      <h3>Нотация</h3>
+      <p>Схема оформляется линейной графикой: сущность — прямоугольник с именем и атрибутами, метки <b>PK</b> / <b>FK</b> набраны тем же шрифтом, что и имена полей, без подчёркивания. Линии связи идут от конкретного поля к конкретному полю.</p>
+      <p>По умолчанию используется <b>Crow’s foot</b> без кружков: засечка означает «один», «лапка» — «многие», причём лапка касается границы таблицы. Нотацию ГОСТ с подписями <b>1</b>, <b>0..1</b>, <b>М</b>, <b>0..М</b> можно включить на панели.</p>
+      <p>В «Оформлении» выбирается стиль диаграммы и ручные цвета шапки, полей, линий и текста. Там же настраиваются толщина линий связей, размер обозначений типа связи, расстояние между связями у одного поля, прямые или скруглённые углы, разведение параллельных линий, скрытие типов данных и разделителей строк.</p>
+      <p>Двойной щелчок по шапке таблицы или по строке поля открывает редактирование названия. Изменения хранятся отдельно от исходного кода: SQL и Mermaid остаются нетронутыми, а новое имя показывается на схеме и в экспорте. Пустое значение возвращает исходное название.</p>
+      <p>Любой сегмент связи можно перетащить: линия выделится, в изгибах появятся квадратные ручки. Если две соседние точки маршрута свести совсем близко, они сольются и линия станет прямой. Кнопки «Сбросить» и «Сбросить линии» возвращают автоматический маршрут, а <kbd>Ctrl</kbd> + <kbd>Z</kbd> отменяет последнее изменение: перемещение таблицы, линии или названия.</p>
+      <p>При включённом переключателе «Перекладывать связи при перемещении таблиц» маршруты пересчитываются прямо во время движения: линии обходят таблицы, не проходят сквозь них и расходятся по параллельным полосам. Если переключатель выключен, линии обновятся после отпускания таблицы.</p>
+      <p>Дополнительно можно включить рамку с упрощённым штампом (ГОСТ 2.104) и название схемы. Это оформительский приём, а не сертифицированный чертёж.</p>
+    </section>
+
+    <section>
+      <h3>Горячие клавиши</h3>
+      <div class="shortcut-grid">
+        <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span><span>перестроить схему</span>
+        <span><kbd>Ctrl</kbd> + <kbd>Z</kbd></span><span>отменить перемещение или переименование</span>
+        <span>Двойной щелчок</span><span>переименовать таблицу или поле</span>
+        <span><kbd>Ctrl</kbd> + <kbd>S</kbd></span><span>экспорт SVG</span>
+        <span><kbd>+</kbd> / <kbd>−</kbd></span><span>масштаб</span>
+        <span><kbd>0</kbd></span><span>вписать в окно</span>
+        <span><kbd>Esc</kbd></span><span>снять выделение / закрыть окно</span>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/util.js?v=20261215a"></script>
+<script src="js/parse-sql.js?v=20261215a"></script>
+<script src="js/parse-mermaid.js?v=20261215a"></script>
+<script src="js/layout.js?v=20261215a"></script>
+<script src="js/render.js?v=20261215a"></script>
+<script src="js/app.js?v=20261215a"></script>
+</body>
+</html>
